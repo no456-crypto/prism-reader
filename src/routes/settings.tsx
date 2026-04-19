@@ -1,8 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { applyTheme, getStoredTheme, type Theme } from "@/lib/theme";
-import { Sun, Moon, Database, Heart } from "lucide-react";
+import { Sun, Moon, Database, Heart, Lock, LogOut } from "lucide-react";
 import { listBooks, listHighlights, listNotes } from "@/lib/db";
+import { PASSWORD_KEY, DEFAULT_PASSWORD, STORAGE_KEY } from "@/components/PasswordLock";
 
 export const Route = createFileRoute("/settings")({
   component: SettingsPage,
@@ -62,6 +63,10 @@ function SettingsPage() {
           <Stat label="Highlights" value={stats.highlights} />
           <Stat label="Notes" value={stats.notes} />
         </div>
+      </Section>
+
+      <Section title="Security">
+        <PasswordCard />
       </Section>
 
       <Section title="Storage">
@@ -130,6 +135,81 @@ function Stat({ label, value }: { label: string; value: number }) {
     <div className="glass rounded-2xl p-5 text-center">
       <div className="font-display text-4xl text-gradient">{value}</div>
       <div className="mt-1 text-xs uppercase tracking-widest text-muted-foreground">{label}</div>
+    </div>
+  );
+}
+
+function PasswordCard() {
+  const [current, setCurrent] = useState("");
+  const [next, setNext] = useState("");
+  const [msg, setMsg] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
+
+  function save(e: FormEvent) {
+    e.preventDefault();
+    const stored = localStorage.getItem(PASSWORD_KEY) ?? DEFAULT_PASSWORD;
+    if (current !== stored) {
+      setMsg({ kind: "err", text: "Current passphrase is incorrect." });
+      return;
+    }
+    if (next.length < 3) {
+      setMsg({ kind: "err", text: "New passphrase must be at least 3 characters." });
+      return;
+    }
+    localStorage.setItem(PASSWORD_KEY, next);
+    setCurrent("");
+    setNext("");
+    setMsg({ kind: "ok", text: "Passphrase updated." });
+  }
+
+  function lockNow() {
+    sessionStorage.removeItem(STORAGE_KEY);
+    window.location.reload();
+  }
+
+  return (
+    <div className="glass space-y-4 rounded-2xl p-5">
+      <div className="flex items-start gap-3">
+        <Lock className="mt-0.5 h-5 w-5 text-primary-glow" />
+        <div className="text-sm text-muted-foreground">
+          Default passphrase is <span className="font-mono text-foreground">aditi</span>. Change it below — it's stored only on this device.
+        </div>
+      </div>
+      <form onSubmit={save} className="grid gap-3 sm:grid-cols-2">
+        <input
+          type="password"
+          value={current}
+          onChange={(e) => setCurrent(e.target.value)}
+          placeholder="Current passphrase"
+          className="rounded-xl border border-border/50 bg-transparent px-4 py-2.5 text-sm outline-none focus:border-primary/60 focus:ring-2 focus:ring-primary/30"
+        />
+        <input
+          type="password"
+          value={next}
+          onChange={(e) => setNext(e.target.value)}
+          placeholder="New passphrase"
+          className="rounded-xl border border-border/50 bg-transparent px-4 py-2.5 text-sm outline-none focus:border-primary/60 focus:ring-2 focus:ring-primary/30"
+        />
+        {msg && (
+          <p className={`sm:col-span-2 text-xs ${msg.kind === "ok" ? "text-primary-glow" : "text-destructive"}`}>
+            {msg.text}
+          </p>
+        )}
+        <div className="flex gap-2 sm:col-span-2">
+          <button
+            type="submit"
+            className="rounded-xl bg-gradient-to-r from-primary to-primary-glow px-5 py-2.5 text-sm font-medium text-primary-foreground transition-transform hover:scale-[1.02]"
+          >
+            Update passphrase
+          </button>
+          <button
+            type="button"
+            onClick={lockNow}
+            className="glass inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm text-muted-foreground transition hover:text-foreground"
+          >
+            <LogOut className="h-4 w-4" /> Lock now
+          </button>
+        </div>
+      </form>
     </div>
   );
 }
