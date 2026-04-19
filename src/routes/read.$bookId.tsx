@@ -27,10 +27,6 @@ import {
   type Note,
 } from "@/lib/db";
 
-// PDF.js worker — load via CDN to avoid bundler asset path issues
-if (typeof window !== "undefined") {
-  pdfjs.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.min.mjs`;
-}
 
 export const Route = createFileRoute("/read/$bookId")({
   component: ReaderPage,
@@ -237,19 +233,16 @@ function ReaderPage() {
                 transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
                 className="overflow-hidden rounded-2xl shadow-[0_40px_80px_-30px_oklch(0_0_0/0.7)]"
               >
-                <Document
-                  file={fileUrl}
-                  onLoadSuccess={({ numPages }) => setNumPages(numPages)}
-                  loading={<PdfSkeleton />}
-                  error={<NonPdfFallback book={book} blob={fileBlob} />}
-                >
-                  <Page
-                    pageNumber={page}
+                <Suspense fallback={<PdfSkeleton />}>
+                  <PdfViewer
+                    fileUrl={fileUrl}
+                    page={page}
                     scale={scale}
-                    renderAnnotationLayer={false}
+                    onLoad={(n) => setNumPages(n)}
                     loading={<PdfSkeleton />}
+                    error={<NonPdfFallback book={book} blob={fileBlob} />}
                   />
-                </Document>
+                </Suspense>
               </motion.div>
             </AnimatePresence>
 
