@@ -1,8 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Document, Page, pdfjs } from "react-pdf";
-import "react-pdf/dist/Page/AnnotationLayer.css";
-import "react-pdf/dist/Page/TextLayer.css";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+
+const PdfViewer = lazy(() => import("@/components/PdfViewer"));
 import { motion, AnimatePresence } from "framer-motion";
 import {
   ArrowLeft,
