@@ -31,13 +31,13 @@ function SettingsPage() {
       <p className="mb-10 text-sm text-muted-foreground">Tune the vault to your taste.</p>
 
       <Section title="Appearance">
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <ThemeCard
             active={theme === "dark"}
             onClick={() => set("dark")}
             icon={<Moon className="h-5 w-5" />}
             label="Midnight"
-            sub="Default · easy on the eyes"
+            sub="Indigo · easy on the eyes"
           />
           <ThemeCard
             active={theme === "light"}
@@ -45,6 +45,13 @@ function SettingsPage() {
             icon={<Sun className="h-5 w-5" />}
             label="Daylight"
             sub="Bright · paper feel"
+          />
+          <ThemeCard
+            active={theme === "girly"}
+            onClick={() => set("girly")}
+            icon={<span className="text-lg leading-none">🌸</span>}
+            label="Girly"
+            sub="Pink · purple · black"
           />
         </div>
       </Section>

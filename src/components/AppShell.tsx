@@ -37,7 +37,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, []);
 
   const toggleTheme = () => {
-    const next: Theme = theme === "dark" ? "light" : "dark";
+    const order: Theme[] = ["dark", "light", "girly"];
+    const next = order[(order.indexOf(theme) + 1) % order.length];
     setTheme(next);
     applyTheme(next);
   };
@@ -157,13 +158,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
           <button
             onClick={toggleTheme}
+            title={`Theme: ${theme}`}
             className="glass relative flex h-9 w-9 items-center justify-center rounded-full transition-transform hover:scale-105"
             aria-label="Toggle theme"
           >
-            {mounted && theme === "dark" ? (
-              <Sun className="h-4 w-4 text-primary-glow" />
-            ) : (
-              <Moon className="h-4 w-4 text-primary" />
+            {mounted && theme === "dark" && <Sun className="h-4 w-4 text-primary-glow" />}
+            {mounted && theme === "light" && <Moon className="h-4 w-4 text-primary" />}
+            {mounted && theme === "girly" && (
+              <span className="text-base leading-none">🌸</span>
             )}
           </button>
         </header>
