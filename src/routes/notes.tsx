@@ -22,10 +22,11 @@ function NotesPage() {
 
   return (
     <div className="mx-auto max-w-4xl px-6 py-10 lg:px-10">
-      <div className="mb-8 flex items-center gap-3">
+      <div className="mb-2 flex items-center gap-3">
         <StickyNote className="h-5 w-5 text-primary-glow" />
         <h1 className="font-display text-5xl text-gradient">Notes</h1>
       </div>
+      <p className="mb-8 font-display text-2xl italic text-primary-glow">Hello Aditi ✨</p>
       {items.length === 0 ? (
         <Empty label="No notes yet. Capture a thought from any page in the reader." />
       ) : (

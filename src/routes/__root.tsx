@@ -1,5 +1,6 @@
 import { Outlet, Link, createRootRoute, HeadContent, Scripts } from "@tanstack/react-router";
 import { AppShell } from "@/components/AppShell";
+import { PasswordLock } from "@/components/PasswordLock";
 
 import appCss from "../styles.css?url";
 
@@ -64,8 +65,10 @@ function RootShell({ children }: { children: React.ReactNode }) {
 
 function RootComponent() {
   return (
-    <AppShell>
-      <Outlet />
-    </AppShell>
+    <PasswordLock>
+      <AppShell>
+        <Outlet />
+      </AppShell>
+    </PasswordLock>
   );
 }
