@@ -9,6 +9,7 @@ import {
   type Book,
 } from "@/lib/db";
 import { BookCover } from "@/components/BookCover";
+import { BookPreviewModal } from "@/components/BookPreviewModal";
 
 export const Route = createFileRoute("/")({
   component: LibraryPage,
@@ -21,6 +22,7 @@ function LibraryPage() {
   const [query, setQuery] = useState("");
   const [activeTag, setActiveTag] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
+  const [previewBook, setPreviewBook] = useState<Book | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   async function refresh() {
@@ -55,11 +57,15 @@ function LibraryPage() {
   async function handleFiles(files: FileList | null) {
     if (!files?.length) return;
     setImporting(true);
+    let lastAdded: Book | null = null;
     for (const file of Array.from(files)) {
-      await addBookFromFile(file);
+      const added = await addBookFromFile(file);
+      if (added) lastAdded = added;
     }
     setImporting(false);
-    refresh();
+    await refresh();
+    if (lastAdded) setPreviewBook(lastAdded);
+    if (fileInputRef.current) fileInputRef.current.value = "";
   }
 
   const continueReading = books
@@ -192,6 +198,8 @@ function LibraryPage() {
           </motion.div>
         )}
       </section>
+
+      <BookPreviewModal book={previewBook} onClose={() => setPreviewBook(null)} />
     </div>
   );
 }
