@@ -1,0 +1,9 @@
+{
+  "name": "aether-vault",
+  "productName": "Aether Vault",
+  "version": "1.0.0",
+  "description": "Aether Vault — Personal Reading Library",
+  "main": "main.cjs",
+  "author": "Aether Vault",
+  "license": "MIT"
+}
