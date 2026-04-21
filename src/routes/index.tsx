@@ -1,15 +1,37 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
-import { Search, Upload, Sparkles, Trash2, Plus, BookOpen } from "lucide-react";
+import {
+  Search,
+  Upload,
+  Sparkles,
+  Trash2,
+  Plus,
+  BookOpen,
+  Activity,
+  Library as LibraryIcon,
+  Cpu,
+  Zap,
+} from "lucide-react";
 import {
   addBookFromFile,
   deleteBook,
   listBooks,
+  listHighlights,
+  listNotes,
   type Book,
 } from "@/lib/db";
 import { BookCover } from "@/components/BookCover";
 import { BookPreviewModal } from "@/components/BookPreviewModal";
+import {
+  HUDBackdrop,
+  HUDClock,
+  HUDSectionTitle,
+  HUDSparkBars,
+  HUDStat,
+  HUDTicker,
+  StatusTag,
+} from "@/components/HUD";
 
 export const Route = createFileRoute("/")({
   component: LibraryPage,
@@ -23,11 +45,13 @@ function LibraryPage() {
   const [activeTag, setActiveTag] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
   const [previewBook, setPreviewBook] = useState<Book | null>(null);
+  const [counts, setCounts] = useState({ highlights: 0, notes: 0 });
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   async function refresh() {
-    const all = await listBooks();
+    const [all, hs, ns] = await Promise.all([listBooks(), listHighlights(), listNotes()]);
     setBooks(all);
+    setCounts({ highlights: hs.length, notes: ns.length });
     setLoading(false);
   }
 
@@ -73,46 +97,111 @@ function LibraryPage() {
     .sort((a, b) => (b.lastOpenedAt ?? 0) - (a.lastOpenedAt ?? 0))
     .slice(0, 4);
 
+  // Pseudo-activity sparkline based on count of books per recent day buckets
+  const activity = useMemo(() => {
+    const buckets = new Array(24).fill(0);
+    const now = Date.now();
+    books.forEach((b) => {
+      const ageDays = Math.floor((now - b.addedAt) / (1000 * 60 * 60 * 24));
+      const idx = 23 - Math.min(23, ageDays);
+      if (idx >= 0) buckets[idx] += 1;
+    });
+    return buckets.map((v) => v + Math.random() * 0.5 + 0.3);
+  }, [books]);
+
+  const totalSizeMb = books.reduce((acc, b) => acc + b.fileSize, 0) / (1024 * 1024);
+
   return (
-    <div className="mx-auto max-w-7xl px-6 py-10 lg:px-10">
+    <div className="relative mx-auto max-w-7xl px-6 py-10 lg:px-10">
+      <HUDBackdrop />
+
+      {/* Top status bar */}
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-4">
+          <StatusTag tone="primary">SYSTEM ONLINE</StatusTag>
+          <StatusTag tone="muted">VAULT // LOCAL</StatusTag>
+        </div>
+        <HUDClock />
+      </div>
+
       {/* Hero */}
       <motion.div
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
-        className="mb-10"
+        className="relative mb-10"
       >
-        <div className="flex items-center gap-2 text-xs uppercase tracking-[0.25em] text-primary-glow">
+        <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.4em] text-primary-glow">
           <Sparkles className="h-3.5 w-3.5" />
-          Welcome back
+          <span>NODE-01 / WELCOME OPERATOR</span>
         </div>
-        <h1 className="mt-3 font-display text-5xl font-medium leading-[1.05] tracking-tight text-gradient md:text-6xl">
-          Your private library, <br className="hidden md:block" />
-          quietly waiting.
+        <h1 className="mt-4 font-display text-5xl font-semibold leading-[1.05] tracking-tight text-gradient text-glow md:text-7xl">
+          Aether Vault
+          <span className="ml-2 align-top font-mono text-xs text-primary-glow">v1.0</span>
         </h1>
-        <p className="mt-4 max-w-xl text-base text-muted-foreground">
-          Import books, highlight wisdom, and turn what you read into what you remember.
+        <p className="mt-4 max-w-xl font-serif text-lg italic text-muted-foreground">
+          Your private library, quietly waiting — where what you read becomes what you remember.
         </p>
       </motion.div>
 
+      {/* Stat grid */}
+      <div className="mb-8 grid grid-cols-2 gap-3 md:grid-cols-4">
+        <HUDStat
+          label="Books · TOTAL"
+          value={books.length}
+          unit="vol"
+          icon={<LibraryIcon className="h-4 w-4" />}
+          trend={`${continueReading.length} active`}
+        />
+        <HUDStat
+          label="Highlights"
+          value={counts.highlights}
+          unit="frag"
+          icon={<Zap className="h-4 w-4" />}
+        />
+        <HUDStat
+          label="Notes · CACHE"
+          value={counts.notes}
+          unit="rec"
+          icon={<Cpu className="h-4 w-4" />}
+        />
+        <div className="neon-border corner-brackets relative overflow-hidden rounded-2xl p-5">
+          <div className="scan-line" />
+          <div className="flex items-start justify-between">
+            <span className="font-mono text-[10px] uppercase tracking-[0.3em] text-muted-foreground">
+              Activity · 24D
+            </span>
+            <Activity className="h-4 w-4 text-primary-glow opacity-70" />
+          </div>
+          <HUDSparkBars values={activity} className="mt-3" />
+          <div className="mt-2 font-mono text-[10px] tracking-wider text-primary-glow/80">
+            {totalSizeMb.toFixed(1)} MB synced
+          </div>
+        </div>
+      </div>
+
       {/* Action bar */}
-      <div className="glass mb-8 flex flex-col gap-3 rounded-2xl p-3 md:flex-row md:items-center">
+      <div className="neon-border corner-brackets mb-6 flex flex-col gap-3 rounded-2xl p-3 md:flex-row md:items-center">
         <div className="relative flex-1">
-          <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-primary-glow" />
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search titles, authors, tags…"
-            className="w-full rounded-xl bg-transparent py-3 pl-11 pr-4 text-sm text-foreground placeholder:text-muted-foreground/70 focus:outline-none"
+            placeholder="QUERY > search titles, authors, tags…"
+            className="w-full rounded-xl bg-transparent py-3 pl-11 pr-4 font-mono text-xs uppercase tracking-wider text-foreground placeholder:text-muted-foreground/50 focus:outline-none"
           />
+          <span className="pointer-events-none absolute right-4 top-1/2 hidden -translate-y-1/2 font-mono text-[9px] uppercase tracking-widest text-muted-foreground sm:block">
+            {filtered.length}/{books.length} match
+          </span>
         </div>
         <button
           onClick={() => fileInputRef.current?.click()}
           disabled={importing}
-          className="group relative inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-primary to-primary-glow px-5 py-3 text-sm font-semibold text-primary-foreground shadow-[0_10px_30px_-10px_var(--primary)] transition-transform hover:scale-[1.02] active:scale-[0.98] disabled:opacity-60"
+          className="group relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-xl bg-gradient-to-r from-primary to-primary-glow px-5 py-3 font-mono text-xs font-semibold uppercase tracking-[0.2em] text-primary-foreground shadow-[0_10px_30px_-10px_var(--primary-glow)] transition-all hover:scale-[1.02] hover:shadow-[0_15px_40px_-10px_var(--primary-glow)] active:scale-[0.98] disabled:opacity-60"
         >
           <Upload className="h-4 w-4" />
-          {importing ? "Importing…" : "Import books"}
+          {importing ? "Uploading…" : "Import"}
+          <span className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/30 to-transparent transition-transform duration-700 group-hover:translate-x-full" />
         </button>
         <input
           ref={fileInputRef}
@@ -124,11 +213,28 @@ function LibraryPage() {
         />
       </div>
 
+      {/* Ticker */}
+      <div className="mb-10">
+        <HUDTicker
+          items={[
+            "ENCRYPTED · LOCAL-FIRST",
+            "INDEXEDDB STORAGE",
+            "OFFLINE READY",
+            "ZERO TELEMETRY",
+            "PDF · EPUB · DOCX",
+            "AETHER PROTOCOL v1.0",
+          ]}
+        />
+      </div>
+
       {/* Tags */}
       {tags.length > 0 && (
-        <div className="mb-8 flex flex-wrap gap-2">
+        <div className="mb-8 flex flex-wrap items-center gap-2">
+          <span className="font-mono text-[10px] uppercase tracking-[0.3em] text-muted-foreground">
+            FILTER //
+          </span>
           <TagPill active={activeTag === null} onClick={() => setActiveTag(null)}>
-            All
+            ALL
           </TagPill>
           {tags.map((t) => (
             <TagPill key={t} active={activeTag === t} onClick={() => setActiveTag(t)}>
@@ -141,10 +247,22 @@ function LibraryPage() {
       {/* Continue reading */}
       {continueReading.length > 0 && (
         <section className="mb-12">
-          <h2 className="mb-4 font-display text-2xl text-foreground">Continue reading</h2>
+          <HUDSectionTitle
+            code="SECTOR 02"
+            title="Continue reading"
+            meta={`${continueReading.length} ACTIVE`}
+          />
           <div className="grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-4">
             {continueReading.map((b) => (
-              <BookCard key={b.id} book={b} onOpen={() => router.navigate({ to: "/read/$bookId", params: { bookId: b.id } })} onDelete={async () => { await deleteBook(b.id); refresh(); }} />
+              <BookCard
+                key={b.id}
+                book={b}
+                onOpen={() => router.navigate({ to: "/read/$bookId", params: { bookId: b.id } })}
+                onDelete={async () => {
+                  await deleteBook(b.id);
+                  refresh();
+                }}
+              />
             ))}
           </div>
         </section>
@@ -152,14 +270,11 @@ function LibraryPage() {
 
       {/* Library grid */}
       <section>
-        <div className="mb-4 flex items-end justify-between">
-          <h2 className="font-display text-2xl text-foreground">
-            {activeTag ? `Tagged "${activeTag}"` : "All books"}
-          </h2>
-          <span className="text-xs text-muted-foreground">
-            {filtered.length} {filtered.length === 1 ? "book" : "books"}
-          </span>
-        </div>
+        <HUDSectionTitle
+          code="SECTOR 01"
+          title={activeTag ? `Tagged "${activeTag}"` : "All volumes"}
+          meta={`${filtered.length} ${filtered.length === 1 ? "ENTRY" : "ENTRIES"}`}
+        />
 
         {loading ? (
           <SkeletonGrid />
@@ -185,7 +300,9 @@ function LibraryPage() {
               >
                 <BookCard
                   book={book}
-                  onOpen={() => router.navigate({ to: "/read/$bookId", params: { bookId: book.id } })}
+                  onOpen={() =>
+                    router.navigate({ to: "/read/$bookId", params: { bookId: book.id } })
+                  }
                   onDelete={async () => {
                     if (confirm(`Remove "${book.title}" from your vault?`)) {
                       await deleteBook(book.id);
@@ -216,10 +333,10 @@ function TagPill({
   return (
     <button
       onClick={onClick}
-      className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition-all ${
+      className={`rounded-full px-3 py-1 font-mono text-[10px] font-medium uppercase tracking-[0.2em] transition-all ${
         active
-          ? "bg-primary/20 text-foreground ring-1 ring-primary/50"
-          : "glass text-muted-foreground hover:text-foreground"
+          ? "bg-primary/25 text-primary-glow ring-1 ring-primary-glow/60 shadow-[0_0_16px_-4px_var(--primary-glow)]"
+          : "border border-border/40 text-muted-foreground hover:border-primary/40 hover:text-foreground"
       }`}
     >
       {children}
@@ -240,18 +357,24 @@ function BookCard({
     <div className="group relative">
       <button
         onClick={onOpen}
-        className="block w-full text-left transition-transform duration-300 ease-out hover:-translate-y-1"
+        className="block w-full text-left transition-transform duration-300 ease-out hover:-translate-y-1.5"
       >
-        <BookCover book={book} className="transition-shadow group-hover:shadow-[0_30px_60px_-20px_var(--primary)]" />
+        <BookCover
+          book={book}
+          className="transition-shadow group-hover:shadow-[0_30px_60px_-15px_var(--primary-glow)]"
+        />
       </button>
       <div className="mt-3 px-1">
         <div className="font-display text-base font-semibold leading-tight text-foreground line-clamp-2">
           {book.title}
         </div>
-        <div className="mt-1 text-[11px] uppercase tracking-wider text-muted-foreground">
-          {book.progress > 0
-            ? `${Math.round(book.progress * 100)}% read`
-            : `${(book.fileSize / 1024 / 1024).toFixed(1)} MB`}
+        <div className="mt-1 flex items-center justify-between font-mono text-[9px] uppercase tracking-[0.2em] text-muted-foreground">
+          <span>
+            {book.progress > 0
+              ? `${Math.round(book.progress * 100)}% read`
+              : `${(book.fileSize / 1024 / 1024).toFixed(1)}MB`}
+          </span>
+          <span className="text-primary-glow/70">.{book.kind}</span>
         </div>
       </div>
       <button
@@ -259,7 +382,7 @@ function BookCard({
           e.stopPropagation();
           onDelete();
         }}
-        className="absolute right-2 top-2 hidden h-8 w-8 items-center justify-center rounded-full bg-black/50 text-white/80 backdrop-blur-md transition hover:bg-destructive hover:text-white group-hover:flex"
+        className="absolute right-2 top-2 hidden h-8 w-8 items-center justify-center rounded-full border border-white/20 bg-black/60 text-white/80 backdrop-blur-md transition hover:border-destructive hover:bg-destructive hover:text-white group-hover:flex"
         aria-label="Delete"
       >
         <Trash2 className="h-3.5 w-3.5" />
@@ -283,14 +406,19 @@ function SkeletonGrid() {
 
 function EmptyState({ onPick, hasBooks }: { onPick: () => void; hasBooks: boolean }) {
   return (
-    <div className="glass relative flex flex-col items-center justify-center rounded-3xl px-6 py-20 text-center">
-      <div className="animate-float mb-6 flex h-20 w-20 items-center justify-center rounded-2xl bg-gradient-to-br from-primary to-primary-glow shadow-[0_20px_60px_-15px_var(--primary)]">
+    <div className="neon-border corner-brackets relative flex flex-col items-center justify-center overflow-hidden rounded-3xl px-6 py-20 text-center">
+      <div className="absolute inset-0 grid-bg-dense opacity-20" />
+      <div className="scan-line" />
+      <div className="animate-float pulse-ring relative mb-6 flex h-20 w-20 items-center justify-center rounded-2xl bg-gradient-to-br from-primary to-primary-glow shadow-[0_20px_60px_-15px_var(--primary-glow)]">
         <BookOpen className="h-9 w-9 text-primary-foreground" strokeWidth={1.75} />
       </div>
-      <h3 className="font-display text-3xl text-foreground">
+      <div className="font-mono text-[10px] uppercase tracking-[0.3em] text-primary-glow">
+        STATUS · {hasBooks ? "NO MATCH" : "VAULT EMPTY"}
+      </div>
+      <h3 className="mt-2 font-display text-3xl text-foreground">
         {hasBooks ? "Nothing matches your search" : "Your vault is empty"}
       </h3>
-      <p className="mt-2 max-w-sm text-sm text-muted-foreground">
+      <p className="mt-2 max-w-sm font-serif text-sm italic text-muted-foreground">
         {hasBooks
           ? "Try clearing filters or another keyword."
           : "Drop in your first PDF, EPUB, or DOCX to begin building your collection."}
@@ -298,10 +426,10 @@ function EmptyState({ onPick, hasBooks }: { onPick: () => void; hasBooks: boolea
       {!hasBooks && (
         <button
           onClick={onPick}
-          className="group mt-6 inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-primary to-primary-glow px-6 py-3 text-sm font-semibold text-primary-foreground transition-transform hover:scale-105"
+          className="group mt-6 inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-primary to-primary-glow px-6 py-3 font-mono text-xs font-semibold uppercase tracking-[0.2em] text-primary-foreground transition-transform hover:scale-105"
         >
           <Plus className="h-4 w-4" />
-          Add your first book
+          Initialize vault
         </button>
       )}
     </div>
