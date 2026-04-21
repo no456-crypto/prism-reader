@@ -219,6 +219,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               {mounted && theme === "dark" && <Sun className="h-4 w-4 text-primary-glow" />}
               {mounted && theme === "light" && <Moon className="h-4 w-4 text-primary" />}
               {mounted && theme === "girly" && <span className="text-base leading-none">🌸</span>}
+              {mounted && theme === "ai" && <Cpu className="h-4 w-4 text-primary-glow" />}
             </button>
           </div>
         </header>

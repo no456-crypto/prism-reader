@@ -50,7 +50,7 @@ function SettingsPage() {
       </div>
 
       <Section code="01" title="Appearance">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <ThemeCard
             active={theme === "dark"}
             onClick={() => set("dark")}
@@ -74,6 +74,14 @@ function SettingsPage() {
             label="Girly"
             sub="Pink · purple · black"
             code="THM·03"
+          />
+          <ThemeCard
+            active={theme === "ai"}
+            onClick={() => set("ai")}
+            icon={<Cpu className="h-5 w-5" />}
+            label="A.I."
+            sub="Cyan · neon · neural"
+            code="THM·04"
           />
         </div>
       </Section>
