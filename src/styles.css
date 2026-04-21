@@ -163,6 +163,40 @@
   --sidebar-ring: oklch(0.72 0.24 340);
 }
 
+/* AI — neural cyber: deep teal-black with cyan + electric green accents */
+.ai {
+  --background: oklch(0.11 0.03 200);
+  --foreground: oklch(0.96 0.03 180);
+  --card: oklch(0.16 0.04 200);
+  --card-foreground: oklch(0.96 0.03 180);
+  --popover: oklch(0.14 0.04 200);
+  --popover-foreground: oklch(0.96 0.03 180);
+  --primary: oklch(0.78 0.18 195);
+  --primary-foreground: oklch(0.1 0.03 200);
+  --primary-glow: oklch(0.85 0.22 155);
+  --secondary: oklch(0.22 0.06 200);
+  --secondary-foreground: oklch(0.96 0.03 180);
+  --muted: oklch(0.2 0.04 200);
+  --muted-foreground: oklch(0.74 0.06 185);
+  --accent: oklch(0.38 0.14 195);
+  --accent-foreground: oklch(0.98 0.02 180);
+  --destructive: oklch(0.65 0.24 25);
+  --destructive-foreground: oklch(0.98 0.01 180);
+  --border: oklch(0.85 0.18 180 / 0.18);
+  --input: oklch(0.85 0.18 180 / 0.18);
+  --ring: oklch(0.78 0.18 195);
+  --glass: oklch(0.85 0.18 180 / 0.05);
+  --glass-border: oklch(0.85 0.18 180 / 0.2);
+  --sidebar: oklch(0.13 0.04 200);
+  --sidebar-foreground: oklch(0.95 0.04 180);
+  --sidebar-primary: oklch(0.78 0.18 195);
+  --sidebar-primary-foreground: oklch(0.1 0.03 200);
+  --sidebar-accent: oklch(0.22 0.06 200);
+  --sidebar-accent-foreground: oklch(0.98 0.02 180);
+  --sidebar-border: oklch(0.85 0.18 180 / 0.14);
+  --sidebar-ring: oklch(0.78 0.18 195);
+}
+
 @layer base {
   * {
     border-color: var(--color-border);
