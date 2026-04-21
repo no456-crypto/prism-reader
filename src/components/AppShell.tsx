@@ -37,7 +37,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, []);
 
   const toggleTheme = () => {
-    const order: Theme[] = ["dark", "light", "girly"];
+    const order: Theme[] = ["dark", "light", "girly", "ai"];
     const next = order[(order.indexOf(theme) + 1) % order.length];
     setTheme(next);
     applyTheme(next);
