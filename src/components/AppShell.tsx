@@ -11,6 +11,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Hexagon,
+  Cpu,
 } from "lucide-react";
 import { applyTheme, getStoredTheme, type Theme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
@@ -37,7 +38,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, []);
 
   const toggleTheme = () => {
-    const order: Theme[] = ["dark", "light", "girly"];
+    const order: Theme[] = ["dark", "light", "girly", "ai"];
     const next = order[(order.indexOf(theme) + 1) % order.length];
     setTheme(next);
     applyTheme(next);
@@ -218,6 +219,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               {mounted && theme === "dark" && <Sun className="h-4 w-4 text-primary-glow" />}
               {mounted && theme === "light" && <Moon className="h-4 w-4 text-primary" />}
               {mounted && theme === "girly" && <span className="text-base leading-none">🌸</span>}
+              {mounted && theme === "ai" && <Cpu className="h-4 w-4 text-primary-glow" />}
             </button>
           </div>
         </header>
